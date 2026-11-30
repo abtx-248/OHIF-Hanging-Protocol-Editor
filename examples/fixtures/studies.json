@@ -1,0 +1,4 @@
+[
+  { "id": 1, "file": "complete", "series": ["Axial routine", "Axial preferred", "Coronal", "Sagittal"] },
+  { "id": 2, "file": "missing", "series": ["Axial routine", "Axial preferred", "Coronal"] }
+]

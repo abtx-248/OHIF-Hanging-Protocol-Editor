@@ -1,0 +1,11 @@
+{
+  "name": "@abtx-248/ohif-hanging-protocol-example",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "module": "index.ts",
+  "peerDependencies": {
+    "@ohif/core": "3.11.0",
+    "@ohif/extension-default": "3.11.0"
+  }
+}

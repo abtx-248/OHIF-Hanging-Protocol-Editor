@@ -1,0 +1,23 @@
+{
+  "name": "@abtx-248/ohif-hanging-protocol-editor",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "src/index.tsx",
+  "module": "src/index.tsx",
+  "files": ["src"],
+  "scripts": {
+    "test": "node --test --test-isolation=none test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@ohif/core": "3.11.0",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^18.3.3",
+    "typescript": "~5.9.3"
+  }
+}
