@@ -72,6 +72,26 @@ right. All three series share one synthetic patient and DICOM study. The two
 ultrasound selectors use the series descriptions to distinguish their `US`
 display sets.
 
+## Export for another DICOM viewer
+
+Click **Export DICOM** in the editor and choose **Download DICOM**. The file is
+a DICOM Part 10 Hanging Protocol Storage instance with the current editor grid,
+including merged viewports. The receiving viewer must support importing and
+applying this SOP class.
+
+- **Layout and required selectors** exports assigned viewports with exact
+  `Modality` and `SeriesDescription` rules. Study modality rules supply the
+  protocol's intended modalities, or the export derives them from the assigned
+  selectors. DICOM viewers apply their own study-selection behavior. Optional
+  rules and OHIF scores are omitted, and unassigned viewports remain gaps.
+  Required substring rules must be changed to Equals for this export.
+- **Layout only** preserves every viewport and uses one modality-based image
+  set across the layout. Enter a DICOM modality such as `CT`, `MG`, or `US`.
+
+The export uses a single screen and current image sets. It contains no acquired
+images or references to the viewer's open patient or study. Review any
+free-text selector values before sharing, just as for JSON export.
+
 ## Register in an existing deployment
 
 Add the extension workspace package to the host's OHIF 3.11

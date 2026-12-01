@@ -1,3 +1,4 @@
+import { exportDicom } from './dicom.ts';
 import React, { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import {
   blankDraft, edit, grid, merge, mergeBounds, operators, redo, undo, validate,
@@ -90,6 +91,10 @@ export function Panel({ preview }: { preview?: PreviewSession }) {
   const [keep, setKeep] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [dicomOpen, setDicomOpen] = useState(false);
+  const [dicomLayoutOnly, setDicomLayoutOnly] = useState(false);
+  const [dicomModality, setDicomModality] = useState('');
+  const [dicomError, setDicomError] = useState('');
   const [validation, setValidation] = useState<'draft' | 'protocol'>();
   const [saved, setSaved] = useState<Draft[]>([]);
   const [savedId, setSavedId] = useState('');
@@ -160,11 +165,11 @@ export function Panel({ preview }: { preview?: PreviewSession }) {
     }
   }
 
-  function download() {
-    const url = URL.createObjectURL(new Blob([exportReview + '\n'], { type: 'application/json' }));
+  function download(blob: Blob, filename: string) {
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${draft.id}.json`;
+    link.download = filename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -347,12 +352,53 @@ export function Panel({ preview }: { preview?: PreviewSession }) {
       <button type="button" onClick={() => {
         if (check(true)) setExportReview(JSON.stringify(compile(draft), null, 2));
       }}>Review export</button>
+      <button type="button" aria-expanded={dicomOpen} onClick={() => {
+        setDicomOpen(!dicomOpen);
+        setDicomError('');
+      }}>Export DICOM</button>
     </div>
     {exportReview && <fieldset>
       <legend>Export review</legend>
       <p>Review rule values for identifiers before sharing the protocol.</p>
       <label>OHIF protocol JSON<textarea readOnly rows={9} value={exportReview} /></label>
-      <button type="button" onClick={download}>Download JSON</button>
+      <button type="button" onClick={() => download(
+        new Blob([exportReview + '\n'], { type: 'application/json' }), `${draft.id}.json`
+      )}>Download JSON</button>
+    </fieldset>}
+
+    {dicomOpen && <fieldset>
+      <legend>DICOM Hanging Protocol</legend>
+      <p>Exports the editor layout as a single-screen DICOM Hanging Protocol for viewers that support Hanging Protocol Storage.</p>
+      <label>Export content
+        <select value={dicomLayoutOnly ? 'layout' : 'selectors'} onChange={event => {
+          setDicomLayoutOnly(event.target.value === 'layout');
+          setDicomError('');
+        }}>
+          <option value="selectors">Layout and required selectors</option>
+          <option value="layout">Layout only</option>
+        </select>
+      </label>
+      {dicomLayoutOnly ? <>
+        <p>Every viewport will reference the same modality-based image set. Draft rules and assignments are omitted.</p>
+        <label>Layout modality
+          <input value={dicomModality} maxLength={16} placeholder="CT, MG, or US" onChange={event => {
+            setDicomModality(event.target.value.toUpperCase());
+            setDicomError('');
+          }} />
+        </label>
+      </> : <p>Required selector rules must use Equals. Optional rules and scores are omitted. Unassigned viewports remain gaps.</p>}
+      <button type="button" onClick={() => {
+        setDicomError('');
+        try {
+          const bytes = exportDicom(draft, dicomLayoutOnly
+            ? { mode: 'layout', modality: dicomModality.trim() }
+            : { mode: 'selectors' });
+          download(new Blob([bytes], { type: 'application/dicom' }), `${draft.id}.dcm`);
+        } catch (cause) {
+          setDicomError(cause instanceof Error ? cause.message : String(cause));
+        }
+      }}>Download DICOM</button>
+      {dicomError && <p className="hpe-error" role="alert">{dicomError}</p>}
     </fieldset>}
 
     <fieldset>

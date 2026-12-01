@@ -7,6 +7,7 @@ const [checkout, baseUrl = 'http://localhost:3000'] = process.argv.slice(2);
 if (!checkout) throw new Error('Pass the pinned OHIF checkout and optional viewer base URL.');
 const require = createRequire(resolve(checkout, 'package.json'));
 const { chromium } = require('@playwright/test');
+const { DicomMessage, DicomMetaDictionary } = require('dcmjs').data;
 const browser = await chromium.launch({
   executablePath: process.env.HPE_CHROMIUM || undefined,
 });
@@ -202,6 +203,44 @@ try {
     return [pixel(28, 35), pixel(34, 35)];
   }, breastState.viewports[2].id);
   assert.deepEqual(dopplerColors, [[230, 45, 30], [35, 105, 235]]);
+  await page.getByRole('button', { name: 'Export DICOM', exact: true }).click();
+  const dicomDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download DICOM' }).click();
+  const dicomFile = await dicomDownload;
+  assert.equal(dicomFile.suggestedFilename(), 'synthetic-breast.dcm');
+  const bytes = Uint8Array.from(readFileSync(await dicomFile.path()));
+  const { dict, meta } = DicomMessage.readFile(bytes.buffer);
+  const dataset = DicomMetaDictionary.naturalizeDataset(dict);
+  const fileMeta = DicomMetaDictionary.naturalizeDataset(meta);
+  assert.equal(dataset.SOPClassUID, '1.2.840.10008.5.1.4.38.1');
+  assert.equal(fileMeta.MediaStorageSOPClassUID, dataset.SOPClassUID);
+  assert.equal(fileMeta.MediaStorageSOPInstanceUID, dataset.SOPInstanceUID);
+  assert.equal(fileMeta.TransferSyntaxUID, '1.2.840.10008.1.2.1');
+  assert.deepEqual(dataset.HangingProtocolDefinitionSequence.map(item => item.Modality), ['MG', 'US']);
+  assert.deepEqual(dataset.ImageSetsSequence.map(set => set.ImageSetSelectorSequence.map(
+    rule => [rule.SelectorAttribute, rule.SelectorCSValue ?? rule.SelectorLOValue]
+  )), [
+    [[0x00080060, 'MG'], [0x0008103e, 'Mammogram CC']],
+    [[0x00080060, 'US'], [0x0008103e, 'Breast B-mode']],
+    [[0x00080060, 'US'], [0x0008103e, 'Breast color Doppler']],
+  ]);
+  assert.deepEqual(dataset.DisplaySetsSequence.map(display => [
+    display.ImageSetNumber, display.ImageBoxesSequence[0].DisplayEnvironmentSpatialPosition,
+  ]), [[1, [0, 1, 1, 0.5]], [2, [0, 0.5, 0.5, 0]], [3, [0.5, 0.5, 1, 0]]]);
+  for (const key of ['PatientID', 'StudyInstanceUID', 'SeriesInstanceUID', 'PixelData']) {
+    assert.ok(!(key in dataset), key);
+  }
+
+  await page.getByLabel('Export content').selectOption('layout');
+  await page.getByLabel('Layout modality').fill('MG');
+  const layoutDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download DICOM' }).click();
+  const layoutBytes = Uint8Array.from(readFileSync(await (await layoutDownload).path()));
+  const layoutDataset = DicomMetaDictionary.naturalizeDataset(DicomMessage.readFile(layoutBytes.buffer).dict);
+  assert.equal(layoutDataset.ImageSetsSequence.length, 1);
+  assert.equal(layoutDataset.ImageSetsSequence[0].ImageSetSelectorSequence[0].SelectorCSValue, 'MG');
+  assert.deepEqual(layoutDataset.DisplaySetsSequence.map(display => display.ImageSetNumber), [1, 1, 1]);
+  assert.notEqual(layoutDataset.SOPInstanceUID, dataset.SOPInstanceUID);
   console.log('OHIF viewer acceptance checks passed.');
 } catch (error) {
   console.error('Viewer URL:', page.url());
