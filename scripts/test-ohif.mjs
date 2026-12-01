@@ -15,6 +15,8 @@ page.setDefaultTimeout(20_000);
 const pageErrors = [];
 page.on('pageerror', error => { pageErrors.push(error.message); });
 const sample = JSON.parse(readFileSync(new URL('../examples/installation-extension/protocol.json', import.meta.url)));
+const breast = JSON.parse(readFileSync(new URL('../examples/fixtures/breast-protocol.json', import.meta.url)));
+const fixtures = JSON.parse(readFileSync(new URL('../examples/fixtures/studies.json', import.meta.url)));
 const merged = sample.stages[0].viewportStructure.properties.layoutOptions;
 const expected = ['Axial preferred', 'Coronal', 'Sagittal'];
 
@@ -39,6 +41,7 @@ async function current() {
         rect: { x: v.x, y: v.y, width: v.width, height: v.height },
         uids: v.displaySetInstanceUIDs,
         labels: v.displaySetInstanceUIDs.map(uid => sets.getDisplaySetByUID(uid)?.SeriesDescription),
+        modalities: v.displaySetInstanceUIDs.map(uid => sets.getDisplaySetByUID(uid)?.Modality),
       })),
       eligible: hp.getProtocols().map(protocol => protocol.id),
     };
@@ -68,7 +71,7 @@ async function open(fixture, manual, sameSession = false) {
   await page.getByRole('heading', { name: 'Hanging Protocol Editor' }).waitFor();
   const confirmation = page.getByRole('button', { name: 'Confirm and hide' });
   if (await confirmation.isVisible()) await confirmation.click();
-  const studyId = `1.2.826.0.1.3680043.10.5432.${fixture === 'complete' ? 1 : 2}`;
+  const studyId = `1.2.826.0.1.3680043.10.5432.${fixtures.find(study => study.file === fixture).id}`;
   await page.waitForFunction(expectedStudy => {
     const { hangingProtocolService, viewportGridService } = window.hpeTest.services;
     return hangingProtocolService.getState()?.activeStudyUID === expectedStudy
@@ -172,6 +175,33 @@ try {
   await open('missing', false);
   assert.equal((await current()).protocol.protocolId, sample.id);
   verifyLayout(await current(), expected.slice(0, 2).concat(null));
+  await open('breast', true);
+  await loadProtocol(breast);
+  await preview.click();
+  await page.getByText(/US · Breast color Doppler/).waitFor();
+  const breastState = await current();
+  verifyLayout(breastState, ['Mammogram CC', 'Breast B-mode', 'Breast color Doppler']);
+  assert.deepEqual(breastState.viewports.map(viewport => viewport.modalities), [['MG'], ['US'], ['US']]);
+
+  await page.waitForFunction(() => {
+    const { cornerstoneViewportService, viewportGridService } = window.hpeTest.services;
+    const viewports = [...viewportGridService.getState().viewports.keys()];
+    return viewports.length === 3 && viewports.every(id => {
+      const image = cornerstoneViewportService.getCornerstoneViewport(id)?.getImageData();
+      return image?.dimensions?.[0] === 64 && image.dimensions[1] === 64;
+    });
+  });
+  const dopplerColors = await page.evaluate(viewportId => {
+    const { cornerstoneViewportService } = window.hpeTest.services;
+    const { scalarData, dimensions } = cornerstoneViewportService.getCornerstoneViewport(viewportId).getImageData();
+    const components = scalarData.length / (dimensions[0] * dimensions[1]);
+    const pixel = (x, y) => Array.from(scalarData.slice(
+      (y * dimensions[0] + x) * components,
+      (y * dimensions[0] + x) * components + 3
+    ));
+    return [pixel(28, 35), pixel(34, 35)];
+  }, breastState.viewports[2].id);
+  assert.deepEqual(dopplerColors, [[230, 45, 30], [35, 105, 235]]);
   console.log('OHIF viewer acceptance checks passed.');
 } catch (error) {
   console.error('Viewer URL:', page.url());

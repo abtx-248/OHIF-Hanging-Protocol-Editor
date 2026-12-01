@@ -34,7 +34,7 @@ Camera and slice-position restoration are outside this release.
 Use a separate OHIF checkout, Node.js 24 for the editor scripts, and Yarn
 Classic 1.22.22 for the Viewer workspace. The setup script copies the local
 source packages into OHIF workspaces and updates the pinned release's
-`platform/app/pluginConfig.json`. It also generates two synthetic CT studies
+`platform/app/pluginConfig.json`. It also generates two synthetic CT studies and one synthetic breast study
 with viewable DICOM image files.
 
 From this repository:
@@ -63,6 +63,14 @@ Axial preferred in the wide top viewport, Coronal on the lower left, and
 Sagittal on the lower right. The missing-match study leaves the lower-right
 viewport empty. Paste that JSON into the panel's import form to start from the
 sample.
+
+To test a mixed-modality layout, open the [synthetic breast study](http://localhost:3000/hanging-protocol-editor/dicomjson?url=%2Fhpe-fixtures%2Fbreast.json&hangingProtocolId=default),
+import the [breast protocol JSON](examples/fixtures/breast-protocol.json), and
+click **Preview on this study**. The mammogram appears across the top, with
+grayscale B-mode on the lower left and red-and-blue color Doppler on the lower
+right. All three series share one synthetic patient and DICOM study. The two
+ultrasound selectors use the series descriptions to distinguish their `US`
+display sets.
 
 ## Register in an existing deployment
 
@@ -104,8 +112,9 @@ The suite exercises the actual Viewer services, with keyboard-assisted merge,
 preview and repeated preview, display-set matches, rollback after an
 injected application failure, manual assignment restoration, same-session
 study changes, draft reload, export, and automatic selection of the installed
-protocol. The unit suites
-also cover invalid geometry, import rejection, migration and study changes.
+protocol. It also verifies that the three breast display sets match separate
+viewports, load their pixel data, and preserve the Doppler colors. The unit
+suites also cover invalid geometry, import rejection, migration and study changes.
 
 See the [design document](docs/hanging-protocol-editor-design.md) for the
 project scope.
