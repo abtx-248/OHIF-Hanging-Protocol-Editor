@@ -1,0 +1,158 @@
+{
+  "id": "abtx.hp.synthetic-ct",
+  "name": "Synthetic CT layout",
+  "numberOfPriorsReferenced": -1,
+  "protocolMatchingRules": [
+    {
+      "attribute": "ModalitiesInStudy",
+      "constraint": {
+        "includes": [
+          "CT"
+        ]
+      },
+      "required": true,
+      "weight": 25
+    }
+  ],
+  "displaySetSelectors": {
+    "axial": {
+      "seriesMatchingRules": [
+        {
+          "attribute": "Modality",
+          "constraint": {
+            "equals": "CT"
+          },
+          "required": true,
+          "weight": 1
+        },
+        {
+          "attribute": "SeriesDescription",
+          "constraint": {
+            "containsI": "axial"
+          },
+          "required": true,
+          "weight": 1
+        },
+        {
+          "attribute": "SeriesDescription",
+          "constraint": {
+            "containsI": "preferred"
+          },
+          "required": false,
+          "weight": 10
+        }
+      ]
+    },
+    "coronal": {
+      "seriesMatchingRules": [
+        {
+          "attribute": "Modality",
+          "constraint": {
+            "equals": "CT"
+          },
+          "required": true,
+          "weight": 1
+        },
+        {
+          "attribute": "SeriesDescription",
+          "constraint": {
+            "containsI": "coronal"
+          },
+          "required": true,
+          "weight": 1
+        }
+      ]
+    },
+    "sagittal": {
+      "seriesMatchingRules": [
+        {
+          "attribute": "Modality",
+          "constraint": {
+            "equals": "CT"
+          },
+          "required": true,
+          "weight": 1
+        },
+        {
+          "attribute": "SeriesDescription",
+          "constraint": {
+            "containsI": "sagittal"
+          },
+          "required": true,
+          "weight": 1
+        }
+      ]
+    }
+  },
+  "stages": [
+    {
+      "id": "stack-layout",
+      "name": "Stack layout",
+      "viewportStructure": {
+        "layoutType": "grid",
+        "properties": {
+          "rows": 2,
+          "columns": 2,
+          "layoutOptions": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 1,
+              "height": 0.5
+            },
+            {
+              "x": 0,
+              "y": 0.5,
+              "width": 0.5,
+              "height": 0.5
+            },
+            {
+              "x": 0.5,
+              "y": 0.5,
+              "width": 0.5,
+              "height": 0.5
+            }
+          ]
+        }
+      },
+      "viewports": [
+        {
+          "viewportOptions": {
+            "viewportId": "hp-stack-1",
+            "viewportType": "stack",
+            "toolGroupId": "default"
+          },
+          "displaySets": [
+            {
+              "id": "axial"
+            }
+          ]
+        },
+        {
+          "viewportOptions": {
+            "viewportId": "hp-stack-2",
+            "viewportType": "stack",
+            "toolGroupId": "default"
+          },
+          "displaySets": [
+            {
+              "id": "coronal"
+            }
+          ]
+        },
+        {
+          "viewportOptions": {
+            "viewportId": "hp-stack-3",
+            "viewportType": "stack",
+            "toolGroupId": "default"
+          },
+          "displaySets": [
+            {
+              "id": "sagittal"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

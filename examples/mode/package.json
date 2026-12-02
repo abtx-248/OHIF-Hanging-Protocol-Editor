@@ -1,0 +1,11 @@
+{
+  "name": "@abtx-248/ohif-hanging-protocol-editor-mode",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "module": "index.ts",
+  "peerDependencies": {
+    "@abtx-248/ohif-hanging-protocol-editor": "0.1.0",
+    "@ohif/mode-longitudinal": "3.11.0"
+  }
+}

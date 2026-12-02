@@ -1,0 +1,14 @@
+[
+  { "id": 1, "file": "complete", "series": ["Axial routine", "Axial preferred", "Coronal", "Sagittal"] },
+  { "id": 2, "file": "missing", "series": ["Axial routine", "Axial preferred", "Coronal"] },
+  {
+    "id": 3,
+    "file": "breast",
+    "description": "Synthetic breast imaging",
+    "series": [
+      { "description": "Mammogram CC", "modality": "MG" },
+      { "description": "Breast B-mode", "modality": "US" },
+      { "description": "Breast color Doppler", "modality": "US", "color": true }
+    ]
+  }
+]
