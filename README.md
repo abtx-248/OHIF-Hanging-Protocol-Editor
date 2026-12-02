@@ -72,6 +72,9 @@ right. All three series share one synthetic patient and DICOM study. The two
 ultrasound selectors use the series descriptions to distinguish their `US`
 display sets.
 
+Follow the [illustrated breast study walkthrough](examples/screenshots/README.md)
+to build a left-column layout and compare it with the saved sample.
+
 ## Export for another DICOM viewer
 
 Click **Export DICOM** in the editor and choose **Download DICOM**. The file is
